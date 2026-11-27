@@ -1,16 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One mission offer (92px incl. 2px gap): 32px icon (with its map marker's number) | up to five lines:
-     summary, rewards, class (when restricted), requirements, QL · location · pay | the reward items' icons (up to two).
-     Width is set from main.lua.
+<!-- One mission offer (92px incl. 2px gap): 32px icon (with its map marker's number) | mission text
+     (summary, QL · location · pay) | divider | the reward items' icons (up to two), each with its QL
+     beside it | reward column: item names, class, then the requirements as an aligned grid. Widths are
+     set from main.lua; when the row is too narrow, the divider and reward column hide and everything
+     stacks in the mission text.
      Click selects the offer; inspecting (modifier + click) stays native. -->
 <root>
   <Button name="offer_row" flat="true" view_layout="stacked" capture_input="true" selection_color="4FB3BF" min_size="Point(-1,92)" max_size="Point(-1,92)" layout_borders="Rect(0,0,0,2)">
     <View name="row_bg" interactive="false" fill_color="0xFF12161C" />
     <View interactive="false" view_layout="horizontal" layout_borders="Rect(4,0,6,0)">
       <ItemSlotView name="row_icon" interactive="false" slot_gfx="" corner_disc="F0C060" corner_ink="3A2A00" icon_fit="center" v_alignment="center" min_size="Point(32,32)" max_size="Point(32,32)" />
-      <TextView name="row_text" interactive="false" value="" size_to_text="false" font_size="12" color="E8ECF1" weight="1" v_alignment="center" layout_borders="Rect(8,0,0,0)" />
+      <TextView name="row_text" interactive="false" value="" size_to_text="false" font_size="12" color="E8ECF1" v_alignment="center" layout_borders="Rect(8,0,0,0)" />
+      <View name="row_split" interactive="false" visible="false" fill_color="0xFF262D37" v_alignment="center" min_size="Point(1,64)" max_size="Point(1,64)" layout_borders="Rect(8,0,6,0)" />
       <ItemSlotView name="reward_icon_1" interactive="false" visible="false" slot_gfx="" fill_color="0xFF1B2028" icon_fit="center" icon_inset="1" v_alignment="center" min_size="Point(28,28)" max_size="Point(28,28)" layout_borders="Rect(4,0,0,0)" />
+      <TextView name="reward_ql_1" interactive="false" visible="false" value="" size_to_text="false" font_size="10" color="F0C060" h_alignment="left" v_alignment="center" min_size="Point(30,28)" max_size="Point(30,28)" layout_borders="Rect(3,0,0,0)" />
       <ItemSlotView name="reward_icon_2" interactive="false" visible="false" slot_gfx="" fill_color="0xFF1B2028" icon_fit="center" icon_inset="1" v_alignment="center" min_size="Point(28,28)" max_size="Point(28,28)" layout_borders="Rect(2,0,0,0)" />
+      <TextView name="reward_ql_2" interactive="false" visible="false" value="" size_to_text="false" font_size="10" color="F0C060" h_alignment="left" v_alignment="center" min_size="Point(30,28)" max_size="Point(30,28)" layout_borders="Rect(3,0,0,0)" />
+      <View name="reward_col" interactive="false" visible="false" view_layout="vertical" v_alignment="center" layout_borders="Rect(6,0,0,0)">
+        <TextView name="reward_text" interactive="false" value="" size_to_text="false" font_size="12" color="E8ECF1" min_size="Point(1,16)" max_size="Point(1,16)" />
+        <TextView name="reward_class" interactive="false" visible="false" value="" size_to_text="false" font_size="12" color="C5CCD6" min_size="Point(1,16)" max_size="Point(1,16)" />
+        <!-- Requirements as an aligned grid: up to 4 rows x 3 columns of skill | need | (your value). -->
+        <View name="req_row_1" interactive="false" visible="false" view_layout="horizontal" min_size="Point(-1,15)" max_size="Point(-1,15)">
+          <TextView name="req_1_1_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(0,0,0,0)" />
+          <TextView name="req_1_1_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_1_1_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_1_2_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_1_2_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_1_2_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_1_3_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_1_3_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_1_3_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+        </View>
+        <View name="req_row_2" interactive="false" visible="false" view_layout="horizontal" min_size="Point(-1,15)" max_size="Point(-1,15)">
+          <TextView name="req_2_1_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(0,0,0,0)" />
+          <TextView name="req_2_1_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_2_1_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_2_2_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_2_2_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_2_2_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_2_3_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_2_3_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_2_3_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+        </View>
+        <View name="req_row_3" interactive="false" visible="false" view_layout="horizontal" min_size="Point(-1,15)" max_size="Point(-1,15)">
+          <TextView name="req_3_1_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(0,0,0,0)" />
+          <TextView name="req_3_1_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_3_1_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_3_2_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_3_2_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_3_2_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_3_3_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_3_3_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_3_3_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+        </View>
+        <View name="req_row_4" interactive="false" visible="false" view_layout="horizontal" min_size="Point(-1,15)" max_size="Point(-1,15)">
+          <TextView name="req_4_1_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(0,0,0,0)" />
+          <TextView name="req_4_1_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_4_1_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_4_2_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_4_2_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_4_2_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+          <TextView name="req_4_3_label" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="C5CCD6" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(14,0,0,0)" />
+          <TextView name="req_4_3_need" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="E8ECF1" text_alignment="right" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(4,0,0,0)" />
+          <TextView name="req_4_3_have" interactive="false" visible="false" value="" size_to_text="false" font_size="11" color="8B95A3" min_size="Point(1,15)" max_size="Point(1,15)" layout_borders="Rect(3,0,0,0)" />
+        </View>
+      </View>
     </View>
   </Button>
 </root>

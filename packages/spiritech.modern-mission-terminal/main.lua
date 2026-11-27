@@ -1,7 +1,8 @@
 -- Modern Mission Terminal (role prk.mission-terminal): offers as a list.
---   Row: icon (numbered like its map marker) | the server's summary, the reward items (gold;
---   a red warning sign when you can't use one), the class (when restricted), requirements,
---   then QL · location · credits · XP | the reward items' icons. Rewards are looked up in modern-common's item database
+--   Row: icon (numbered like its map marker) | mission: the server's summary, then
+--   QL · location · credits · XP | reward: the items' icons, each with its QL beside it, then
+--   the reward items (gold; a red warning sign when you can't use one), the class (when
+--   restricted) and requirements. Too narrow for two columns, it all stacks in one. Rewards are looked up in modern-common's item database
 --   (name + QL): the requirements line shows the profession and every requirement with only
 --   its number coloured (green met, red unmet, plus your value in brackets); the row's
 --   tooltip (plain text: tooltips can't be coloured) adds damage or implant modifiers.
@@ -36,7 +37,14 @@ local ROW_HEIGHT = 92 -- incl. the 2px gap; must match offer_row.xml
 local SCROLL_ROOM = 10 -- the offer list's scrollbar + gap
 local COLUMN_BORDERS = 8 -- mission_terminal's left + right borders (terminal.xml)
 local TEXT_ROOM_PAD = 4 + 32 + 8 + 6 + 6 -- row borders + icon + text gap + right pad + slack
-local REWARD_ICON = 30 -- one reward icon incl. its gap
+local REWARD_ICON = 30 + 33 -- one reward icon incl. its gap, plus its QL label
+local REWARD_SPLIT = 8 + 1 + 6 + 6 -- divider with its gaps + gap before the reward text
+local MIN_SPLIT_ROOM = 300 -- text room needed for mission | reward columns (else one column)
+local MISSION_SHARE = 0.42 -- the mission column's share of the text room
+local GRID_ROWS, GRID_COLS = 4, 3 -- requirement grid size; must match offer_row.xml
+local GRID_GAP, NEED_GAP, HAVE_GAP = 14, 4, 3 -- gaps before a grid column / its need / its value
+local LINE_HEIGHT, GRID_LINE = 16, 15 -- reward name/class lines / grid rows (offer_row.xml)
+local ROW_ROOM = 88 -- the reward column's usable height
 local SIDES = Window.CONTENT_SIDES or 11
 local ENDS = Window.CONTENT_ENDS or 33
 
@@ -125,17 +133,21 @@ end
 
 -- A line is { text, colour }, or { text, colour, segments = { { text, colour }, ... } } for
 -- a line in several colours (text is then the plain version, used for measuring).
+local function piece(text, color)
+return string.format("<font color=%s>%s</font>", color, escape(text))
+end
+
 local function markup(lines)
 local pieces = {}
 for _, line in ipairs(lines) do
 	if line.segments then
 		local parts = {}
 		for _, segment in ipairs(line.segments) do
-			parts[#parts + 1] = string.format("<font color=%s>%s</font>", segment[2], escape(segment[1]))
+			parts[#parts + 1] = piece(segment[1], segment[2])
 		end
 		pieces[#pieces + 1] = table.concat(parts)
 	else
-		pieces[#pieces + 1] = string.format("<font color=%s>%s</font>", line[2], escape(line[1]))
+		pieces[#pieces + 1] = piece(line[1], line[2])
 	end
 end
 return table.concat(pieces, "<br>")
@@ -184,7 +196,26 @@ rows[index] = {
 	icon = ui.find(loaded, "row_icon"),
 	text = ui.find(loaded, "row_text"),
 	rewards = { ui.find(loaded, "reward_icon_1"), ui.find(loaded, "reward_icon_2") },
+	reward_qls = { ui.find(loaded, "reward_ql_1"), ui.find(loaded, "reward_ql_2") },
+	split = ui.find(loaded, "row_split"),
+	reward_col = ui.find(loaded, "reward_col"),
+	reward_text = ui.find(loaded, "reward_text"),
+	reward_class = ui.find(loaded, "reward_class"),
+	grid_rows = {},
+	grid = {},
 }
+for r = 1, GRID_ROWS do
+	rows[index].grid_rows[r] = ui.find(loaded, "req_row_" .. r)
+	rows[index].grid[r] = {}
+	for c = 1, GRID_COLS do
+		local name = "req_" .. r .. "_" .. c .. "_"
+		rows[index].grid[r][c] = {
+			label = ui.find(loaded, name .. "label"),
+			need = ui.find(loaded, name .. "need"),
+			have = ui.find(loaded, name .. "have"),
+		}
+	end
+end
 ui.visible(root, false)
 end
 
@@ -246,14 +277,178 @@ end
 return out
 end
 
+-- Requirement cells for the grid: { label, need, need colour, have } per requirement of
+-- every reward (professions go on the class line). The same skill on two rewards keeps the
+-- higher number.
+local function grid_entries(all_parts)
+local entries, by_label = {}, {}
+for _, parts in ipairs(all_parts) do
+	for _, part in ipairs(parts) do
+		if not part.profession then
+			local color = part.met == false and BAD or part.met == true and GOOD or DIM
+			local entry = {
+				label = part.label or part.text or "",
+				need = part.label and tostring(part.need) or "",
+				color = color,
+				have = (part.label and part.met == false and part.have) and ("(" .. math.floor(part.have) .. ")") or "",
+				value = tonumber(part.need) or 0,
+			}
+			local known = by_label[entry.label]
+			if not known then
+				entries[#entries + 1] = entry
+				by_label[entry.label] = entry
+			elseif entry.value > known.value then
+				for key, value in pairs(entry) do known[key] = value end
+			end
+		end
+	end
+end
+return entries
+end
+
+-- Lay the requirements out in up to `max_rows` rows: the fewest columns that fit, filled
+-- down then across; each column as wide as its widest label / need / value, so they align.
+-- When they don't all fit, the widest layout that does fills up and its last cell says how
+-- many more there are (the row's tooltip lists them all); labels are only cut when even one
+-- column is too wide.
+-- Returns the grid rows used.
+local function show_grid(row, entries, room, max_rows)
+local n = #entries
+local function hide_all()
+	for r = 1, GRID_ROWS do ui.visible(row.grid_rows[r], false) end
+end
+if n == 0 or max_rows < 1 then hide_all(); return 0 end
+max_rows = math.min(max_rows, GRID_ROWS)
+local widths = {}
+for i, entry in ipairs(entries) do
+	widths[i] = {
+		label = text_width(entry.label),
+		need = entry.need ~= "" and text_width(entry.need) or 0,
+		have = entry.have ~= "" and text_width(entry.have) or 0,
+	}
+end
+-- Columns of a layout with `rows` rows and `cols` columns: per column the cells' widths.
+local function measure(rows_used, cols)
+	local columns, total = {}, 0
+	for c = 1, cols do
+		local column = { label = 0, need = 0, have = 0 }
+		for r = 1, rows_used do
+			local w = widths[(c - 1) * rows_used + r]
+			if w then
+				column.label = math.max(column.label, w.label)
+				column.need = math.max(column.need, w.need)
+				column.have = math.max(column.have, w.have)
+			end
+		end
+		columns[c] = column
+		total = total + (c > 1 and GRID_GAP or 0) + column.label + NEED_GAP + column.need
+			+ (column.have > 0 and HAVE_GAP + column.have or 0)
+	end
+	return columns, total
+end
+local rows_used, cols, columns, total
+for try = 1, GRID_COLS do
+	local r = math.ceil(n / try)
+	if r <= max_rows then
+		local c, t = measure(r, try)
+		if t <= room then
+			rows_used, cols, columns, total = r, try, c, t
+			break
+		end
+	end
+end
+if not rows_used then -- more than the grid holds: full rows, the last cell says how many more
+	rows_used = max_rows
+	cols = 1
+	for try = GRID_COLS, 1, -1 do
+		local _, t = measure(rows_used, try)
+		if t <= room or try == 1 then cols = try; break end
+	end
+	columns, total = measure(rows_used, cols)
+end
+local capacity = rows_used * cols
+-- Too wide even so: the labels give way (cut with "...").
+local spare = room - total
+if spare < 0 then
+	for c = cols, 1, -1 do
+		local give = math.min(-spare, math.max(0, columns[c].label - 40))
+		columns[c].label = columns[c].label - give
+		spare = spare + give
+		if spare >= 0 then break end
+	end
+end
+for r = 1, GRID_ROWS do
+	ui.visible(row.grid_rows[r], r <= rows_used)
+	for c = 1, GRID_COLS do
+		local cell = row.grid[r][c]
+		local index = (c - 1) * rows_used + r
+		local entry = c <= cols and r <= rows_used and entries[index] or nil
+		local more = n > capacity and index == capacity
+		ui.visible(cell.label, entry ~= nil)
+		ui.visible(cell.need, entry ~= nil and not more)
+		ui.visible(cell.have, entry ~= nil and not more and columns[c].have > 0)
+		if entry then
+			local column = columns[c]
+			if more then
+				local label_room = column.label + NEED_GAP + column.need + (column.have > 0 and HAVE_GAP + column.have or 0)
+				ui.limits(cell.label, label_room, -1, label_room, -1)
+				ui.text(cell.label, "+" .. (n - capacity + 1) .. " more")
+				ui.text_color(cell.label, DIM)
+			else
+				ui.limits(cell.label, column.label, -1, column.label, -1)
+				local label = entry.label
+				if widths[index].label > column.label then label = fit_segments({ { label, SOFT } }, column.label)[1] end
+				ui.text(cell.label, label)
+				ui.text_color(cell.label, SOFT)
+				ui.limits(cell.need, column.need, -1, column.need, -1)
+				ui.text(cell.need, entry.need)
+				ui.text_color(cell.need, entry.color)
+				if column.have > 0 then
+					ui.limits(cell.have, column.have, -1, column.have, -1)
+					ui.text(cell.have, entry.have)
+				end
+			end
+		end
+	end
+end
+return rows_used
+end
+
+local function set_text(view, lines)
+local texts = {}
+for line_index, line in ipairs(lines) do texts[line_index] = line[1] end
+ui.text(view, table.concat(texts, "\n"))
+pcall(ui.aoml, view, "", markup(lines), false)
+end
+
 local function show_offers()
 local row_width = list_width - SIDES - COLUMN_BORDERS - SCROLL_ROOM
 for index, row in ipairs(rows) do
-	local offer_rewards = (offers[index] and offers[index].rewards) or {}
-	local icons = math.min(#offer_rewards, #row.rewards)
-	local room = row_width - TEXT_ROOM_PAD - icons * REWARD_ICON
 	local offer = offers[index]
 	if offer and offer.reference ~= 0 then
+		local offer_rewards = offer.rewards or {}
+		local icons = math.min(#offer_rewards, #row.rewards)
+		local text_room = row_width - TEXT_ROOM_PAD
+		-- Two columns (mission left, reward right) when there's a reward and room for both;
+		-- otherwise everything stacks in the mission column as before.
+		local reward_room = text_room - REWARD_SPLIT - icons * REWARD_ICON
+		local split = icons > 0 and reward_room >= MIN_SPLIT_ROOM
+		local mission_room, room
+		if split then
+			mission_room = math.floor(reward_room * MISSION_SHARE)
+			room = reward_room - mission_room
+		else
+			mission_room = text_room - icons * REWARD_ICON
+			room = mission_room
+		end
+		ui.limits(row.text, mission_room, -1, mission_room, -1)
+		ui.visible(row.split, split)
+		ui.visible(row.reward_col, split)
+		if split then
+			ui.limits(row.reward_text, room, -1, room, -1)
+			ui.limits(row.reward_class, room, -1, room, -1)
+		end
+
 		local summary = plain(offer.description)
 		ui.bind(row.root, offer.reference)
 		ui.action(row.root, "game.mission_terminal.choose", offer.reference, "left")
@@ -261,16 +456,18 @@ for index, row in ipairs(rows) do
 		ui.content(row.icon, true)
 		ui.icon(row.icon, offer.icon)
 		ui.corner(row.icon, tostring(index))
-		-- API 0.2.0 offers also carry rewards, QL, location and pay; the summary gets
-		-- whatever lines those leave.
-		local extra = {}
+
+		-- Reward lines: names (gold; a warning sign when you can't use one), class, requirements.
+		local reward_lines = {}
 		local names, tips, unusable = {}, { summary }, false
 		local needs = {} -- requirement segments of every reward
 		local classes = {} -- class segments of every restricted reward
-		for _, item in ipairs(offer.rewards or {}) do
+		local all_parts = {} -- requirement parts of every reward, for the grid
+		for _, item in ipairs(offer_rewards) do
 			names[#names + 1] = item.name
 			local lines, usable, parts = reward_details(item)
 			if parts and #parts > 0 then
+				all_parts[#all_parts + 1] = parts
 				local skills = 0
 				for _, part in ipairs(parts) do
 					if part.profession then
@@ -296,43 +493,75 @@ for index, row in ipairs(rows) do
 			local segments = {}
 			if unusable then segments[1] = { "⚠ ", BAD } end
 			segments[#segments + 1] = { table.concat(names, ", "), GOLD }
-			extra[#extra + 1] = fit_segments(segments, room)
+			reward_lines[#reward_lines + 1] = fit_segments(segments, room)
 		end
+		local class_line
 		if #classes > 0 then
 			table.insert(classes, 1, { "Class ", DIM })
-			extra[#extra + 1] = fit_segments(classes, room)
+			class_line = fit_segments(classes, room)
 		end
-		if #needs > 0 then
-			extra[#extra + 1] = fit_segments(needs, room)
+		if split then
+			-- Two columns: name, class, then the requirements as an aligned grid.
+			ui.visible(row.reward_class, class_line ~= nil)
+			if class_line then set_text(row.reward_class, { class_line }) end
+			local used = LINE_HEIGHT * (class_line and 2 or 1)
+			show_grid(row, grid_entries(all_parts), room, math.floor((ROW_ROOM - used) / GRID_LINE))
+		else
+			-- One column: class and requirements each keep a single line.
+			if class_line then reward_lines[#reward_lines + 1] = class_line end
+			if #needs > 0 then reward_lines[#reward_lines + 1] = fit_segments(needs, room) end
 		end
+
+		-- Mission lines: summary, then QL · location · credits · XP (two lines when the
+		-- column is too narrow for one).
+		local place, pay = {}, {}
+		if (offer.ql or 0) > 0 then place[#place + 1] = { "QL " .. offer.ql, DIM } end
+		if offer.location and offer.location ~= "" then place[#place + 1] = { offer.location, SOFT } end
+		if (offer.credits or 0) > 0 then pay[#pay + 1] = { grouped(offer.credits) .. " cr", GOLD } end
+		if (offer.experience or 0) > 0 then pay[#pay + 1] = { grouped(offer.experience) .. " XP", TEAL } end
 		local facts = {}
-		if (offer.ql or 0) > 0 then facts[#facts + 1] = { "QL " .. offer.ql, DIM } end
-		if offer.location and offer.location ~= "" then facts[#facts + 1] = { offer.location, SOFT } end
-		if (offer.credits or 0) > 0 then facts[#facts + 1] = { grouped(offer.credits) .. " cr", GOLD } end
-		if (offer.experience or 0) > 0 then facts[#facts + 1] = { grouped(offer.experience) .. " XP", TEAL } end
-		if #facts > 0 then
-			extra[#extra + 1] = fit_segments(divided(facts), room)
+		local all = {}
+		for _, fact in ipairs(place) do all[#all + 1] = fact end
+		for _, fact in ipairs(pay) do all[#all + 1] = fact end
+		if #all > 0 then
+			local one = divided(all)
+			local plain_one = ""
+			for _, segment in ipairs(one) do plain_one = plain_one .. segment[1] end
+			if not split or #place == 0 or #pay == 0 or text_width(plain_one) <= mission_room then
+				facts[1] = fit_segments(one, mission_room)
+			else
+				facts[1] = fit_segments(divided(place), mission_room)
+				facts[2] = fit_segments(divided(pay), mission_room)
+			end
+		end
+		local below = split and facts or {}
+		if not split then
+			for _, line in ipairs(reward_lines) do below[#below + 1] = line end
+			for _, line in ipairs(facts) do below[#below + 1] = line end
 		end
 		local lines = {}
-		for line_index, line in ipairs(wrap(summary, room, math.max(1, LINES - #extra))) do
+		for line_index, line in ipairs(wrap(summary, mission_room, math.max(1, LINES - #below))) do
 			lines[line_index] = { line, line_index == 1 and TEXT or DIM }
 		end
 		if #lines == 0 then lines[1] = { "Mission " .. index, TEXT } end
+		for _, line in ipairs(below) do lines[#lines + 1] = line end
+
 		for slot_index, slot in ipairs(row.rewards) do
 			local item = offer_rewards[slot_index]
 			ui.visible(slot, item ~= nil)
 			ui.content(slot, item ~= nil)
 			ui.icon(slot, item and item.icon or 0)
+			local ql = row.reward_qls[slot_index]
+			ui.visible(ql, item ~= nil and (item.ql or 0) > 0)
+			ui.text(ql, item and (item.ql or 0) > 0 and ("QL\n" .. item.ql) or "")
 		end
-		for _, line in ipairs(extra) do lines[#lines + 1] = line end
 		ui.tooltip(row.root, table.concat(tips, "\n"))
-		local texts = {}
-		for line_index, line in ipairs(lines) do texts[line_index] = line[1] end
-		ui.text(row.text, table.concat(texts, "\n"))
-		pcall(ui.aoml, row.text, "", markup(lines), false)
+		set_text(row.text, lines)
+		if split then set_text(row.reward_text, { reward_lines[1] or { "", TEXT } }) end
 		ui.visible(row.root, true)
 	else
 		for _, slot in ipairs(row.rewards) do ui.visible(slot, false) end
+		for _, ql in ipairs(row.reward_qls) do ui.visible(ql, false) end
 		ui.visible(row.root, false)
 	end
 end
