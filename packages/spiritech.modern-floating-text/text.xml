@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One floating number: a dark copy 1px down-right behind the coloured text, so it reads on
+     bright scenery (the text renderer has no shadow or outline). -->
+<View view_layout="stacked" interactive="false">
+  <TextView name="shadow" font_size="16" interactive="false" color="000000" layout_borders="Rect(1,1,0,0)" />
+  <TextView name="text" font_size="16" interactive="false" layout_borders="Rect(0,0,1,1)" />
+</View>
