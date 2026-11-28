@@ -34,7 +34,7 @@ local ICON_LEFT = 4 -- px nudge to the right
 NcuList.MAX_ROWS = 30
 local PADDING = 2 -- below the last row
 local SOON = 60 -- seconds; time left turns amber below this
-local SCROLLBAR = 12
+local SCROLLBAR = 14 -- the always-on scrollbar plus the 1px its edge sits left of it, all under the cover
 
 local NAME_COLORS = { Hostile = "#FF7A70", Team = "#8FD6A0" }
 local DETAIL_COLOR = "#A3ADBA"

@@ -14,7 +14,7 @@
       <!-- Fill (title band + body), then the outline as its own layer, as in Modern Stats -->
       <View interactive="false" view_layout="vertical" layout_borders="Rect(1,1,1,1)">
         <View interactive="false" fill_color="0xFA14181E" min_size="Point(-1,24)" max_size="Point(-1,24)" />
-        <View interactive="false" fill_color="0xF70D1015" weight="1" />
+        <View interactive="false" fill_color="0xFF0D1015" weight="1" /> <!-- opaque: list scrollbar covers (0xFF0D1015) must match it -->
       </View>
       <View interactive="false" view_layout="vertical">
         <View interactive="false" fill_color="0xFF2A3039" min_size="Point(-1,1)" max_size="Point(-1,1)" />

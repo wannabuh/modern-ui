@@ -929,7 +929,7 @@ ui.define("inventory.organizer", function()
 			local rows = math.min(MAX_LIST_ROWS, math.max(1, #list))
 			local inner = width - 2 - 4
 			local view = self:panel_list(panel)
-			local fixed = 12 + 2 * view.style.gap + ICON + ICON_LEFT
+			local fixed = 14 + 2 * view.style.gap + ICON + ICON_LEFT
 			view.preferred_widths[2] = math.max(60, inner - fixed)
 			panel.name_width = view.preferred_widths[2]
 			view:set_width(inner)

@@ -215,8 +215,8 @@ local function layout(window, width, height)
 		width = math.max(200, math.min(700, width))
 		window:fit_title(width, true)
 		local inner = width - Window.CONTENT_SIDES
-		row_width = inner - 12
-		mission_table.preferred_widths[2] = math.max(60, inner - 12 - 2 * mission_table.style.gap - ICON - ICON_LEFT)
+		row_width = inner - 14
+		mission_table.preferred_widths[2] = math.max(60, inner - 14 - 2 * mission_table.style.gap - ICON - ICON_LEFT)
 		name_width = mission_table.preferred_widths[2]
 		fitted = {}
 		mission_table:set_width(inner)

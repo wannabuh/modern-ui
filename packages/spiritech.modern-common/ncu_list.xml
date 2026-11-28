@@ -7,7 +7,7 @@
     <!-- Time-left bars, one per row, placed from Lua behind the rows -->
     <View name="ncu_bars" interactive="false" view_layout="stacked" />
     <View name="ncu_list" view_layout="vertical" />
-    <View name="ncu_scrollbar_cover" interactive="false" fill_color="0xFF0D1015" h_alignment="right" min_size="Point(12,-1)" max_size="Point(12,-1)" />
+    <View name="ncu_scrollbar_cover" interactive="false" fill_color="0xFF0D1015" h_alignment="right" min_size="Point(14,-1)" max_size="Point(14,-1)" />
     <!-- Shown instead of rows when nothing is running -->
     <TextView name="ncu_empty" interactive="false" visible="false" value="" font_size="11" color="5E6875" v_alignment="center" layout_borders="Rect(8,0,8,0)" />
     <!-- Hidden, used only to measure names at the table's font size -->

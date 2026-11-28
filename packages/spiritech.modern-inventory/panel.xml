@@ -5,7 +5,7 @@
   <View name="panel" view_layout="stacked" capture_input="true">
     <View interactive="false" view_layout="vertical" layout_borders="Rect(1,1,1,1)">
       <View interactive="false" fill_color="0xFA14181E" min_size="Point(-1,20)" max_size="Point(-1,20)" />
-      <View interactive="false" fill_color="0xF70D1015" weight="1" />
+      <View interactive="false" fill_color="0xFF0D1015" weight="1" /> <!-- opaque: list scrollbar covers (0xFF0D1015) must match it -->
     </View>
     <View interactive="false" view_layout="vertical">
       <View interactive="false" fill_color="0xFF2A3039" min_size="Point(-1,1)" max_size="Point(-1,1)" />
@@ -34,7 +34,7 @@
       <!-- List view: the shared table (two-line rows, header hidden); the strip covers its scrollbar. -->
       <View name="panel_list_area" view_layout="stacked" visible="false" layout_borders="Rect(2,2,2,2)">
         <View name="panel_list" view_layout="vertical" />
-        <View name="panel_list_cover" interactive="false" fill_color="0xFF0D1015" h_alignment="right" min_size="Point(12,-1)" max_size="Point(12,-1)" />
+        <View name="panel_list_cover" interactive="false" fill_color="0xFF0D1015" h_alignment="right" min_size="Point(14,-1)" max_size="Point(14,-1)" />
       </View>
       <TextView name="panel_empty" interactive="false" visible="false" value="Empty" font_size="10" color="8B95A3" layout_borders="Rect(6,3,0,0)" />
     </View>
