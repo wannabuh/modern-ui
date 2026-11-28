@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <View name="advanced_filters" view_layout="vertical" min_size="Point(-1,132)" max_size="Point(-1,132)" layout_borders="Rect(0,4,0,4)">
+    <View view_layout="horizontal" min_size="Point(-1,50)" max_size="Point(-1,50)">
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Profession" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_profession" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Faction" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_faction" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Item type" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_profession_items" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Sort results" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_sort" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Default" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1">
+        <TextView value="My level (optional)" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <View view_layout="stacked" fill_color="0xFF1B2028" min_size="Point(-1,26)" max_size="Point(-1,26)"><TextInputView draw_border="false" draw_background="false" font_size="12" color="E8ECF1" v_alignment="center" layout_borders="Rect(6,0,6,0)" name="level" max_length="3" /></View>
+      </View>
+    </View>
+    <View view_layout="horizontal" min_size="Point(-1,50)" max_size="Point(-1,50)">
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Subcategory" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_sub" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Weapon hands" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_hands" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="1" layout_borders="Rect(0,0,8,0)">
+        <TextView value="Damage type" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_damage" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View view_layout="vertical" weight="2">
+        <TextView value="Boosts stat" font_size="11" color="A3ADBA" min_size="Point(-1,20)" max_size="Point(-1,20)" />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="filter_stat" min_size="Point(-1,26)" max_size="Point(-1,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Any" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+    </View>
+    <View view_layout="horizontal" min_size="Point(-1,28)" max_size="Point(-1,28)">
+      <TextView name="filter_status" value="Choose filters, then Search. Blank QL and level fields include any." color="8B95A3" font_size="12" weight="1" v_alignment="center" />
+      <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="reset_filters" tooltip="Reset QL, level and advanced filters; keep the selected category and subcategory." min_size="Point(110,26)" max_size="Point(110,26)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Reset advanced" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+    </View>
+  </View>
+</root>

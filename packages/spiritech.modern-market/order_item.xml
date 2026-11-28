@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An order row's item cell: name over QL · state (gold when something is ready), and a
+     Collect button on ready orders (Modern Market). -->
+<root>
+  <View view_layout="horizontal" capture_input="false" layout_borders="Rect(0,7,6,5)">
+    <View view_layout="vertical" weight="1" capture_input="false">
+      <TextView name="item_name" font_size="12" color="E8ECF1" size_to_text="false" min_size="Point(-1,22)" max_size="Point(-1,22)" capture_input="false" />
+      <TextView name="item_state" font_size="12" color="8B95A3" size_to_text="false" min_size="Point(-1,20)" max_size="Point(-1,20)" capture_input="false" />
+    </View>
+    <Button name="row_collect" flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" visible="false" min_size="Point(68,24)" max_size="Point(68,24)" v_alignment="center" layout_borders="Rect(6,0,0,0)" tooltip="Collect what this order has ready"><View interactive="false" fill_color="0xFF1F5F69" /><TextView name="button_label" interactive="false" value="Collect" font_size="11" color="E8ECF1" h_alignment="center" v_alignment="center" /></Button>
+  </View>
+</root>

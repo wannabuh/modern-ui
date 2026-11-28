@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package id="spiritech.modern-market" name="Modern Market (GMI)" version="1.3.1" apiVersion="0.2.0">
+  <Provides role="prk.market" />
+  <Requires package="spiritech.modern-common" />
+  <Script src="buttons.lua" />
+  <Script src="filters.lua" />
+  <Script src="research.lua" />
+  <Script src="main.lua" />
+  <InteractionScript src="interaction.lua" />
+</Package>

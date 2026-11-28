@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <View name="extra_pages" view_layout="stacked" weight="1" visible="false">
+    <View name="research_page" view_layout="vertical" weight="1" visible="false">
+      <View view_layout="horizontal" min_size="Point(-1,34)" max_size="Point(-1,34)">
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_back" min_size="Point(130,28)" max_size="Point(130,28)" layout_borders="Rect(0,0,12,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Back to item" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <TextView name="research_name" font_size="13" color="E8ECF1" weight="1" v_alignment="center" />
+      </View>
+      <View view_layout="horizontal" min_size="Point(-1,34)" max_size="Point(-1,34)">
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_details_tab" min_size="Point(200,28)" max_size="Point(200,28)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Requirements &amp; modifiers" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_levels_tab" min_size="Point(130,28)" max_size="Point(130,28)" layout_borders="Rect(6,0,0,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Price levels" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_quality_tab" min_size="Point(130,28)" max_size="Point(130,28)" layout_borders="Rect(6,0,0,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Quality levels" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_sales_tab" min_size="Point(130,28)" max_size="Point(130,28)" layout_borders="Rect(6,0,0,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Recent sales" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <View name="details_controls" view_layout="horizontal" min_size="Point(-1,34)" max_size="Point(-1,34)">
+        <TextView value="Preview QL" color="A3ADBA" font_size="11" min_size="Point(82,28)" max_size="Point(82,28)" v_alignment="center" />
+        <View view_layout="stacked" fill_color="0xFF1B2028" min_size="Point(80,28)" max_size="Point(80,28)"><TextInputView draw_border="false" draw_background="false" font_size="12" color="E8ECF1" v_alignment="center" layout_borders="Rect(6,0,6,0)" name="research_quality" max_length="3" /></View>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="preview_details" min_size="Point(100,28)" max_size="Point(100,28)" layout_borders="Rect(8,0,12,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Preview" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <TextView name="details_status" font_size="12" color="8B95A3" weight="1" v_alignment="center" />
+      </View>
+      <TextView name="research_scope" font_size="12" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+      <TextView name="depth_status" font_size="12" color="8B95A3" min_size="Point(-1,28)" max_size="Point(-1,28)" visible="false" />
+      <TextView name="depth_summary" font_size="14" color="E8ECF1" word_wrap="true" min_size="Point(-1,48)" max_size="Point(-1,48)" visible="false" />
+      <View view_layout="stacked" weight="1">
+        <View name="details_body" view_layout="horizontal" weight="1">
+          <View name="requirements_panel" view_layout="vertical" weight="1" layout_borders="Rect(0,0,6,0)">
+            <TextView name="requirements_heading" value="Requirements" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="requirements_table" view_layout="vertical" weight="1" />
+          </View>
+          <View name="modifiers_panel" view_layout="vertical" weight="1" layout_borders="Rect(6,0,0,0)">
+            <TextView name="modifiers_heading" value="Modifies while worn or wielded" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="modifiers_table" view_layout="vertical" weight="1" />
+          </View>
+        </View>
+        <View name="levels_body" view_layout="horizontal" weight="1" visible="false">
+          <View name="asks_panel" view_layout="vertical" weight="1" layout_borders="Rect(0,0,6,0)">
+            <TextView name="asks_heading" value="Sell offers · cheapest first" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="asks_table" view_layout="vertical" weight="1" />
+          </View>
+          <View name="bids_panel" view_layout="vertical" weight="1" layout_borders="Rect(6,0,0,0)">
+            <TextView name="bids_heading" value="Buy offers · highest first" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="bids_table" view_layout="vertical" weight="1" />
+          </View>
+        </View>
+        <View name="quality_body" view_layout="horizontal" weight="1" visible="false">
+          <View name="ask_quality_panel" view_layout="vertical" weight="1" layout_borders="Rect(0,0,6,0)">
+            <TextView value="For sale at every QL" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="ask_quality_table" view_layout="vertical" weight="1" />
+          </View>
+          <View name="bid_quality_panel" view_layout="vertical" weight="1" layout_borders="Rect(6,0,0,0)">
+            <TextView value="Wanted at every QL" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+            <View fill_color="0xFF12161C" name="bid_quality_table" view_layout="vertical" weight="1" />
+          </View>
+        </View>
+        <View name="sales_body" view_layout="vertical" weight="1" visible="false">
+          <TextView value="Completed sales · latest first · prices per unit" font_size="13" color="E8ECF1" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+          <View fill_color="0xFF12161C" name="sales_table" view_layout="vertical" weight="1" />
+        </View>
+      </View>
+      <TextView name="research_empty" value="" font_size="12" color="8B95A3" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+      <View view_layout="horizontal" min_size="Point(-1,32)" max_size="Point(-1,32)">
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_previous" min_size="Point(90,28)" max_size="Point(90,28)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Previous" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <HLayoutSpacer />
+        <TextView name="research_page_range" font_size="12" color="E8ECF1" min_size="Point(220,28)" max_size="Point(220,28)" text_alignment="center" v_alignment="center" />
+        <HLayoutSpacer />
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="research_next" min_size="Point(90,28)" max_size="Point(90,28)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Next" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+    </View>
+    <View name="history_page" view_layout="vertical" weight="1" visible="false">
+      <TextView name="history_heading" value="Your market history" font_size="14" color="E8ECF1" min_size="Point(-1,30)" max_size="Point(-1,30)" />
+      <TextView value="Your latest activity · timestamps in UTC · select an event to read its full details" font_size="12" color="8B95A3" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+      <View fill_color="0xFF12161C" name="history_table" view_layout="vertical" weight="1" />
+      <TextView name="history_selection" value="No market activity yet." font_size="14" color="E8ECF1" word_wrap="true" min_size="Point(-1,80)" max_size="Point(-1,80)" layout_borders="Rect(8,8,8,0)" />
+    </View>
+    <View name="trends_page" view_layout="vertical" weight="1" visible="false">
+      <TextView value="Market trends" font_size="14" color="E8ECF1" min_size="Point(-1,30)" max_size="Point(-1,30)" />
+      <View view_layout="horizontal" min_size="Point(-1,34)" max_size="Point(-1,34)">
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="trend_quantity" min_size="Point(200,28)" max_size="Point(200,28)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Most wanted · units" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="trend_price" min_size="Point(150,28)" max_size="Point(150,28)" layout_borders="Rect(6,0,0,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Highest bids" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+        <Button flat="true" view_layout="stacked" capture_input="true" selection_color="2F7480" name="trend_sold" min_size="Point(150,28)" max_size="Point(150,28)" layout_borders="Rect(6,0,0,0)">
+<View interactive="false" fill_color="0xFF222933" /><TextView name="button_label" interactive="false" value="Most sold" font_size="12" color="E8ECF1" h_alignment="center" v_alignment="center" layout_borders="Rect(6,0,6,0)" /></Button>
+      </View>
+      <TextView name="trend_scope" font_size="12" color="8B95A3" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+      <View fill_color="0xFF12161C" name="trends_table" view_layout="vertical" weight="1" />
+      <TextView name="trends_empty" value="No open buy offers." font_size="12" color="8B95A3" min_size="Point(-1,28)" max_size="Point(-1,28)" />
+    </View>
+  </View>
+</root>

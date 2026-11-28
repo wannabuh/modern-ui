@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <View name="item_icon_cell" view_layout="stacked" min_size="Point(38,44)" max_size="Point(38,44)" capture_input="false">
+    <ItemSlotView name="item_icon" interactive="false" slot_gfx="" icon_fit="center" min_size="Point(32,32)" max_size="Point(32,32)" h_alignment="center" v_alignment="center" capture_input="false" />
+  </View>
+</root>
