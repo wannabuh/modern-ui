@@ -46,6 +46,9 @@ Edit files here, never in `ui-packages/`: the next install overwrites them.
 | `spiritech.modern-nanos` | `prk.nano-programs` | Nano programs: search, nanoline groups, details |
 | `spiritech.modern-ncu` | `prk.ncu` | Slim NCU list |
 | `spiritech.modern-target-ncu` | `prk.target-ncu` | Nano / fight target NCU windows in the same style |
+| `spiritech.modern-nameplates` | `prk.nameplates` | Flat overhead names: slim health bar (stock level colours), corner marks for selected / attacking, no text backing |
+| `spiritech.modern-floating-text` | `prk.floating-combat-text` | Combat numbers in the palette: pop-in, eased rise, drop shadow |
+| `spiritech.modern-market` | `prk.market` | Global Market Interface in the flat look (stock logic) |
 | `spiritech.ncu-strip` | — | NCU icon strip |
 | `spiritech.modern-actions` | `prk.actions` | Actions list |
 | `spiritech.modern-chat-frame` | `prk.chat-frame` | Flat chat frame |

@@ -14,7 +14,7 @@ declare -A dir=(
   [prk.playfield-map]=PlayfieldMap [prk.planet-map]=PlanetMap [prk.missions]=Missions
   [prk.mission-terminal]=MissionTerminal [prk.ncu]=Ncu [prk.nano-programs]=NanoPrograms [prk.skills]=Skills [prk.stats]=Stats [prk.status-bars]=StatusBars
   [prk.target-panels]=TargetPanels [prk.target-ncu]=TargetNcu [prk.team]=Team [prk.pets]=Pets
-  [prk.timer-bars]=TimerBars [prk.trade]=Trade [prk.wear]=Wear
+  [prk.timer-bars]=TimerBars [prk.trade]=Trade [prk.wear]=Wear [prk.nameplates]=Nameplates [prk.floating-combat-text]=FloatingCombatText [prk.market]=Market
 )
 callbacks=$(for f in "$docs"/*.md; do
   awk '/^### /{n=$2} /^Built-in component callback in `/{match($0,/`[^`]+`/); print substr($0,RSTART+1,RLENGTH-2), n}' "$f"
