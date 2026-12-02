@@ -8,7 +8,8 @@
     <TextView name="delta" interactive="false" value="" font_size="10" color="F0C060" text_alignment="right" min_size="Point(32,18)" max_size="Point(32,18)" v_alignment="center" />
     <TextView name="value" interactive="false" value="" font_size="12" color="E8ECF1" text_alignment="right" min_size="Point(40,18)" max_size="Point(40,18)" v_alignment="center" layout_borders="Rect(0,0,6,0)" />
     <View name="bar" interactive="false" view_layout="stacked" min_size="Point(48,4)" max_size="Point(48,4)" v_alignment="center" layout_borders="Rect(0,0,6,0)">
-      <View interactive="false" fill_color="0xFF1B2028" />
+      <!-- Track: the IP still to buy up to the cap. Light enough to read on the row and on the selected row. -->
+      <View interactive="false" fill_color="0xFF4A525E" />
       <View name="bar_fill" interactive="false" fill_color="0xFF3E8C96" h_alignment="left" min_size="Point(0,4)" max_size="Point(0,4)" />
     </View>
     <Button name="decrease" flat="true" label="−" font_size="13" selection_color="5A4A20" repeat_delay_ms="500" repeat_interval_ms="50" min_size="Point(20,20)" max_size="Point(20,20)" v_alignment="center" tooltip="Undo an unsaved improvement. Hold to repeat; Shift-click to undo all unsaved improvements to this skill." />
