@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One program: 34x47 = outline-framed 32px icon over a 12px time label (1px gap). -->
+<!-- One program: 34x47 = outline-framed 32x32 icon over a 13px time label. The icon is the
+     nano's own (cell_nano, rdb://icon/<id> from nanoicons.lua), or for a nano without one the
+     NCU art in cell_icon (a wide pill in a square texture, shown whole). cell_icon is emptied
+     when unused: with content but no icon it draws a "?" placeholder. cell_used dims the share
+     of the program's time that has run, from the top. -->
 <root>
   <View name="cell" interactive="true" view_layout="stacked" min_size="Point(34,47)" max_size="Point(34,47)">
     <View interactive="false" fill_color="0xE60D1015" />
@@ -7,7 +11,9 @@
       <View interactive="false" view_layout="stacked" min_size="Point(34,34)" max_size="Point(34,34)">
         <View name="cell_outline" interactive="false" fill_color="0xFF2A3039" />
         <View interactive="false" fill_color="0xFF0D1015" layout_borders="Rect(1,1,1,1)" />
+        <BitmapView name="cell_nano" interactive="false" layout_borders="Rect(1,1,1,1)" min_size="Point(32,32)" max_size="Point(32,32)" />
         <ItemSlotView name="cell_icon" interactive="false" slot_gfx="" icon_fit="center" layout_borders="Rect(1,1,1,1)" min_size="Point(32,32)" max_size="Point(32,32)" />
+        <View name="cell_used" interactive="false" visible="false" fill_color="0xA00D1015" layout_borders="Rect(1,1,1,1)" />
       </View>
       <TextView name="cell_time" interactive="false" value="" font_size="10" color="E8ECF1" h_alignment="center" min_size="Point(34,13)" max_size="Point(34,13)" />
     </View>

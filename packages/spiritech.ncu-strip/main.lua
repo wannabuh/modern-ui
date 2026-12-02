@@ -5,11 +5,14 @@
 --
 -- Icons fill left to right from the column's left edge and wrap to a new row at 520px,
 -- stacking rows bottom to top; the strip grows upward so its bottom edge stays put.
--- Each icon: outline colour by type (red hostile, green team), a sweep for time used, and
+-- Each icon: outline colour by type (red hostile, green team), the time used dimmed from the top, and
 -- the time left underneath (amber in the last minute). Right-click for the same sorts as the
 -- Modern NCU window: biggest NCU cost first (default), or time left soonest / longest first
 -- (permanent programs count as the longest). Packages can't read each other's settings, so
 -- the strip keeps its own choice (storage key "sort").
+-- Icons are the nano's own (as in the Nano Programs window), looked up by nano_id in
+-- nanoicons.lua (tools/gen_nanoicons.py); a nano it doesn't know shows its NCU art. Nano ids
+-- missing from the table are noted in storage key "unknown_nanos", for diagnosis.
 pcall(ui.require, "spiritech.modern-common/screenfit") -- keep window positions through fullscreen changes
 local Theme = ui.require("spiritech.modern-common/theme")
 local Move = ui.require("core.move")
@@ -17,6 +20,7 @@ local Placement = ui.require("core.placement")
 
 local WIDTH = 520 -- the bottom-centre column
 local CELL_W, CELL_H, GAP = 34, 47, 3
+local ICON = 32 -- icon box inside the cell's 1px outline
 local COLUMNS = math.floor((WIDTH + GAP) / (CELL_W + GAP)) -- 14
 local BOTTOM_INSET = 330 -- initial spot only; drag it into your stack
 local SOON = 60 -- seconds
@@ -78,10 +82,13 @@ local function cell(index)
 		view = view,
 		outline = ui.find(view, "cell_outline"),
 		icon = ui.find(view, "cell_icon"),
+		nano = ui.find(view, "cell_nano"),
+		used = ui.find(view, "cell_used"),
 		time = ui.find(view, "cell_time"),
 	}
 	ui.align(view, "start", "start")
 	ui.text_alignment(entry.time, "center")
+	ui.align(entry.used, "start", "start") -- the time-used shade grows down from the top
 	-- Icons take the pointer (for tooltips), so each one is also a drag handle for the strip,
 	-- and right-click opens the sort menu.
 	Move.attach(strip, { handle = view, placement = placement })
@@ -152,6 +159,19 @@ end
 
 local last_effects = {}
 
+-- The nano's own icon (an rdb URI), or nil: then the cell shows the effect's NCU art.
+local unknown, unknown_list = {}, {}
+local function nano_image(effect)
+	local id = effect.nano_id
+	local icon = id and NANO_ICONS and NANO_ICONS[id]
+	if icon then return "rdb://icon/" .. icon end
+	if id and not unknown[id] then
+		unknown[id] = true
+		unknown_list[#unknown_list + 1] = string.format("%d %s", id, effect.name or "")
+		pcall(ui.storage.write, "unknown_nanos", table.concat(unknown_list, "\n"))
+	end
+end
+
 local function present(effects)
 	last_effects = effects
 	local list = sorted(effects)
@@ -167,14 +187,23 @@ local function present(effects)
 		local left = (slot % COLUMNS) * (CELL_W + GAP)
 		ui.place(view.view, left, (rows - 1 - row) * (CELL_H + GAP))
 		ui.visible(view.view, true)
-		-- Like Core's grid/table: mark the slot as holding content, then set its icon.
-		ui.content(view.icon, true)
-		ui.icon(view.icon, effect.icon)
+		local image = nano_image(effect)
+		if image ~= view.image then
+			view.image = image
+			ui.image(view.nano, image or "")
+		end
+		-- The NCU art only when there's no nano icon: an item slot with content but no icon
+		-- draws a "?". Like Core's grid/table: mark the slot as holding content, then set its icon.
+		ui.content(view.icon, image == nil)
+		ui.icon(view.icon, image and 0 or effect.icon)
 		local used = 0
 		if not effect.permanent and (effect.duration or 0) > 0 then
 			used = math.max(0, math.min(1, 1 - (effect.remaining or 0) / effect.duration))
 		end
-		pcall(ui.progress, view.icon, used)
+		-- Time used: dim that share of the icon from the top (whole pixels).
+		local dimmed = math.floor(used * ICON + 0.5)
+		ui.visible(view.used, dimmed > 0)
+		if dimmed > 0 then ui.size(view.used, ICON, dimmed) end
 		ui.fill_color(view.outline, OUTLINES[effect.kind] or OUTLINE)
 		ui.text(view.time, short_time(effect))
 		local soon = not effect.permanent and (effect.remaining or 0) < SOON
@@ -185,6 +214,10 @@ local function present(effects)
 	for index = count + 1, #cells do
 		ui.visible(cells[index].view, false)
 		ui.icon(cells[index].icon, 0)
+		if cells[index].image then
+			cells[index].image = nil
+			ui.image(cells[index].nano, "")
+		end
 		ui.content(cells[index].icon, false)
 	end
 end
