@@ -28,8 +28,7 @@ Edit files here, never in `ui-packages/`: the next install overwrites them.
 | `spiritech.player-bars` | — | Movable combined Player Bars panel |
 | `spiritech.hide-status-bars` | `prk.status-bars` | Hides the built-in status bars |
 | `spiritech.modern-compass` | `prk.compass` | Flat, resizable compass strip |
-| `spiritech.modern-map` | `prk.playfield-map` | Square local map with info strip |
-| `spiritech.modern-world-map` | `prk.planet-map` | Flat world map with toolbar |
+| `spiritech.modern-world-map` | `prk.planet-map`, `prk.playfield-map` | Modern Maps: flat world map with toolbar, and the square local map with info strip. Right-click the world map to add pins or set a waypoint (the local map fills in X / Z; press Add). Select it for both roles |
 | `spiritech.modern-timer-bars` | `prk.timer-bars` | Timer bars |
 | `spiritech.modern-target-panels` | `prk.target-panels` | Friendly / hostile target panels |
 | `spiritech.modern-control-center` | `prk.control-center`, `prk.hotbar` | Slim control bar, NCU / credits, hotbars, Cooldowns window |
@@ -61,6 +60,10 @@ Run with the client closed.
 
 - `packages/spiritech.modern-common/tools/gen_itemreqs.py`, `gen_itemmods.py` —
   regenerate `lua/itemreqs_*.lua` / `lua/itemmods.lua` from the client's `rdb.db`.
+- `packages/spiritech.modern-world-map/tools/gen_mapscales.py` — regenerate `mapscales.lua` (map pack
+  geometry for world-map waypoints and pins) after installing or removing a planet-map pack.
+- `packages/spiritech.ncu-strip/tools/gen_nanoicons.py` — regenerate `nanoicons.lua` (each nano's
+  own icon, for the NCU Strip) after game updates.
 - `packages/spiritech.modern-common/tools/copy_ui.py FROM TO` — copy UI layout between characters.
 - `packages/spiritech.modern-control-center/tools/migrate_hotbar_labels.py` — migrate hotbar labels.
 

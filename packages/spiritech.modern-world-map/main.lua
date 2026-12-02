@@ -1,3 +1,4 @@
+if MAP_ROLE ~= "world" then return end -- the local-map instance runs local_map.lua (role.lua)
 -- Modern World Map: flat planet map (role prk.planet-map).
 -- Same behaviour as the built-in map (zoom levels, centring, map choice, right-click
 -- teleport where allowed, saved state), restyled:
@@ -11,6 +12,15 @@
 -- the accent blue) centres on your mission.
 -- Two zooms: −/+ switch between the map's images (levels, as the built-in map), the slider
 -- magnifies the current image (1x to 4x). Both keep the spot in the middle of the view put.
+-- Right-click a spot for:
+--   * Set waypoint here (X, Z): the spot as X / Z in your zone, handed to the local map
+--     (shared package storage, role.lua), which fills them in and highlights Add; press Add.
+--     Only the local map may set a waypoint, and only from a real click: a menu entry here
+--     can't do it either (the client refuses "game.playfield_map.add_waypoint" in this map's
+--     menus: it isn't a command the world map registers).
+--   * Add pin / Remove pin / Clear all pins: numbered markers kept on this map (storage "pins").
+-- Spots become metres through mapscales.lua (tools/gen_mapscales.py); for a map pack it doesn't
+-- know, the scale is measured once per map, level and zone from your own movement.
 pcall(ui.require, "spiritech.modern-common/screenfit") -- keep window positions through fullscreen changes
 local Window = ui.require("core.window")
 local Theme = ui.require("spiritech.modern-common/theme")
@@ -60,10 +70,177 @@ local calibrate_pending = true
 local PLAYER_RADIUS, PLAYER_OUTLINE = 5, 1.5 -- player dot, in screen pixels at any magnification
 local PLAYER_COLOR = "#FFFFD84A" -- yellow
 
+---------------------------------------------------------------------------
+-- Map geometry: a spot on the map <-> world metres / X, Z in your zone
+---------------------------------------------------------------------------
+local me = {} -- you, from the character API: playfield, x, z
+local CALIBRATE_M = 40 -- unknown map: metres to walk before its scale is measured
+local calibration -- { key, ax, ay, x, z }: where that walk started
+
+-- The current level's projection (mapscales.lua), or nil for a map pack it doesn't know.
+local function projection()
+	local pack = MAP_SCALES and MAP_SCALES[current_map]
+	local rect = pack and pack.levels[zoom + 1]
+	if not rect then return nil end
+	return {
+		x0 = rect[1], y0 = rect[2], zones = pack.zones,
+		kx = (rect[3] - rect[1]) / (MAP_WORLD[2] - MAP_WORLD[1]), -- pixels per metre
+		kz = (rect[4] - rect[2]) / (MAP_WORLD[3] - MAP_WORLD[4]),
+	}
+end
+
+local function to_world(p, ax, ay)
+	return MAP_WORLD[1] + (ax - p.x0) / p.kx, MAP_WORLD[3] - (ay - p.y0) / p.kz
+end
+
+local function to_map(p, wx, wz)
+	return p.x0 + (wx - MAP_WORLD[1]) * p.kx, p.y0 + (MAP_WORLD[3] - wz) * p.kz
+end
+
+local function scale_key()
+	return string.format("scale|%s|%d|%d", current_map, zoom, me.playfield or 0)
+end
+
+-- Map pixels per metre of your zone's X and Z (nil while unknown).
+local function zone_scale()
+	local p = projection()
+	if p then
+		local zone = p.zones[me.playfield]
+		return p.kx * (zone and zone[1] or 1), p.kz * (zone and zone[2] or 1)
+	end
+	local k = tonumber(ui.storage.read(scale_key()))
+	if k then return k, k end
+end
+
+-- A map pack mapscales.lua doesn't know: measure its scale as you walk (straight-line
+-- distance on the map / in the world), once per map, level and zone.
+local function calibrate_scale()
+	if projection() or not (me.x and me.z) or game.planet_map.point("character") == 0 then return end
+	local key = scale_key()
+	if ui.storage.read(key) ~= "" then return end
+	local ax, ay = game.planet_map.point("character_x"), game.planet_map.point("character_y")
+	if not calibration or calibration.key ~= key then
+		calibration = { key = key, ax = ax, ay = ay, x = me.x, z = me.z }
+		return
+	end
+	local metres = math.sqrt((me.x - calibration.x) ^ 2 + (me.z - calibration.z) ^ 2)
+	if metres < CALIBRATE_M then return end
+	local pixels = math.sqrt((ax - calibration.ax) ^ 2 + (ay - calibration.ay) ^ 2)
+	calibration = nil
+	if pixels > 0 then ui.storage.write(key, string.format("%.6f", pixels / metres)) end
+end
+
+-- The map spot under a pointer position (scene coordinates), or nil off the map.
+local function spot_at(x, y)
+	local left, top, width, height = ui.x(surface), ui.y(surface), ui.width(surface), ui.height(surface)
+	if not (width and height and width > 0 and height > 0) then return nil end
+	if x < left or y < top or x >= left + width or y >= top + height then return nil end
+	return view.read("x") + (x - left) * view.read("width") / width,
+		view.read("y") + (y - top) * view.read("height") / height
+end
+
+-- A spot as X, Z in your zone, measured from where you stand; or nil and the reason.
+local function waypoint_at(ax, ay)
+	if not (me.playfield and me.x and me.z) or game.planet_map.point("character") == 0 then
+		return nil, "you are not on this map"
+	end
+	local kx, kz = zone_scale()
+	if not kx then return nil, "walk a little to measure this map" end
+	local x = me.x + (ax - game.planet_map.point("character_x")) / kx
+	local z = me.z - (ay - game.planet_map.point("character_y")) / kz
+	if x < 0 or z < 0 then return nil, "outside your zone" end
+	return math.floor(x + 0.5), math.floor(z + 0.5)
+end
+
+-- Hand the waypoint to the local map (local_map.lua) and open it when this map may.
+local granted, local_map_window = pcall(ui.destinations.require, "prk.playfield-map")
+local function request_waypoint(x, z)
+	ui.storage.write(WAYPOINT_REQUEST, string.format("%d|%d|%d|%d", math.floor(ui.time()), me.playfield, x, z))
+	if granted then
+		pcall(function()
+			if not ui.destinations.is_open(local_map_window) then ui.destinations.open(local_map_window) end
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Pins: kept in world metres (any map mapscales.lua knows), else as a share of this map's image
+---------------------------------------------------------------------------
+local MAX_PINS = 40
+local PIN_RADIUS, PIN_RIM, PIN_TEXT = 8, 2, 11 -- screen pixels at any magnification
+local PIN_FILL, PIN_INK = "#4FB3BF", "#0D1015"
+local PIN_REACH = 10 -- right-click this close (screen pixels) to a pin to remove it
+local pins = {}
+
+for line in ui.storage.read("pins"):gmatch("[^\n]+") do
+	local f = {}
+	for value in line:gmatch("[^\t]+") do f[#f + 1] = value end
+	if f[1] == "w" and tonumber(f[2]) and tonumber(f[3]) then
+		pins[#pins + 1] = { wx = tonumber(f[2]), wz = tonumber(f[3]) }
+	elseif f[1] == "m" and f[2] and tonumber(f[3]) and tonumber(f[4]) then
+		pins[#pins + 1] = { map = f[2], u = tonumber(f[3]), v = tonumber(f[4]) }
+	end
+end
+
+local function save_pins()
+	local lines = {}
+	for _, pin in ipairs(pins) do
+		lines[#lines + 1] = pin.wx and string.format("w\t%.1f\t%.1f", pin.wx, pin.wz)
+			or string.format("m\t%s\t%.6f\t%.6f", pin.map, pin.u, pin.v)
+	end
+	ui.storage.write("pins", table.concat(lines, "\n"))
+end
+
+-- Where a pin is on the current level, or nil if it belongs to another map.
+local function pin_spot(pin)
+	if pin.wx then
+		local p = projection()
+		if p then return to_map(p, pin.wx, pin.wz) end
+		return nil
+	end
+	local level = levels[zoom + 1]
+	if pin.map == current_map and level then return pin.u * level.w, pin.v * level.h end
+end
+
+local function new_pin(ax, ay)
+	local p = projection()
+	if p then
+		local wx, wz = to_world(p, ax, ay)
+		return { wx = wx, wz = wz }
+	end
+	local level = levels[zoom + 1]
+	if level then return { map = current_map, u = ax / level.w, v = ay / level.h } end
+end
+
+-- The number of the pin nearest a spot, if it's within reach.
+local function pin_near(ax, ay)
+	local width = ui.width(surface)
+	local per_unit = width and width > 0 and width / view.read("width") or scale
+	local best, best_distance
+	for index, pin in ipairs(pins) do
+		local x, y = pin_spot(pin)
+		if x then
+			local distance = math.sqrt((x - ax) ^ 2 + (y - ay) ^ 2) * per_unit
+			if distance <= PIN_REACH and (not best_distance or distance < best_distance) then
+				best, best_distance = index, distance
+			end
+		end
+	end
+	return best
+end
+
 -- Mission marker (the game's sprite) and the player as a flat dot. Sprites grow with the
 -- slider's magnification and have no size option; the dot's radius is divided by it instead.
 local function draw_markers()
 	view.markers_begin()
+	for index, pin in ipairs(pins) do
+		local x, y = pin_spot(pin)
+		if x then
+			view.fan(x, y, (PIN_RADIUS + PIN_RIM) / scale, 0, 2 * math.pi, PIN_INK)
+			view.fan(x, y, PIN_RADIUS / scale, 0, 2 * math.pi, PIN_FILL)
+			view.text(tostring(index), x, y, PIN_TEXT / scale, PIN_INK)
+		end
+	end
 	if game.planet_map.point("quest") ~= 0 then
 		view.sprite("GFX_GUI_PLANETMAP_MISSION_MARKER2", game.planet_map.point("quest_x"), game.planet_map.point("quest_y"), 0, 1)
 	end
@@ -161,6 +338,41 @@ function planet_map_context(x, y, teleport)
 		return
 	end
 	compose_menu(context_menu)
+	local ax, ay = spot_at(x, y)
+	if ax then
+		ui.menu.separator(context_menu)
+		local wx, wz = waypoint_at(ax, ay)
+		if wx then
+			ui.menu.add(context_menu, string.format("Set waypoint here  (%d, %d)", wx, wz), false, function()
+				request_waypoint(wx, wz)
+			end)
+		else
+			ui.menu.label(context_menu, "Set waypoint here: " .. wz)
+		end
+		local near = pin_near(ax, ay)
+		if near then
+			ui.menu.add(context_menu, "Remove pin " .. near, false, function()
+				table.remove(pins, near)
+				save_pins()
+				draw_markers()
+			end)
+		elseif #pins < MAX_PINS then
+			ui.menu.add(context_menu, "Add pin here", false, function()
+				local pin = new_pin(ax, ay)
+				if not pin then return end
+				pins[#pins + 1] = pin
+				save_pins()
+				draw_markers()
+			end)
+		end
+		if #pins > 0 then
+			ui.menu.add(context_menu, "Clear all pins", false, function()
+				pins = {}
+				save_pins()
+				draw_markers()
+			end)
+		end
+	end
 	if teleport ~= 0 then
 		ui.menu.separator(context_menu)
 		ui.menu.action(context_menu, "Teleport To Location", "game.planet_map.teleport", teleport)
@@ -374,6 +586,7 @@ function planet_map_update(current_revision, count)
 	end
 	if not centre_pending then watch_mission() end
 	follow()
+	calibrate_scale()
 	frame:resize(ui.chosen_width(frame.root), ui.chosen_height(frame.root))
 	refresh_buttons()
 	draw_markers()
@@ -410,8 +623,9 @@ fit_location = function()
 end
 
 -- The zone you're in, by name (playfields.lua, generated from the client database).
-game.character.subscribe("self", "", function(_, me)
-	local id = me and me.playfield
+game.character.subscribe("self", "", function(_, character)
+	local id = character and character.playfield
+	me.playfield, me.x, me.z = id, character and character.x, character and character.z
 	local name = id and PLAYFIELDS and PLAYFIELDS[id]
 	location_name = name or (id and ("Zone " .. id)) or ""
 	location_fitted = nil

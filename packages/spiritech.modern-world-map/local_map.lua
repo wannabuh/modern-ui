@@ -1,7 +1,10 @@
+if MAP_ROLE ~= "local" then return end -- the world-map instance runs main.lua (role.lua)
 -- Modern Map: square, title-less local map (role prk.playfield-map).
 -- Based on the built-in PlayfieldMap package; keeps its native callback contract.
 -- Left-drag pans the map; it re-centres on you as soon as you move. The info strip under
 -- the map (coordinates / heading) drags the window.
+-- Waypoints: right-click the world map → "Waypoint here" fills X / Z below (shared package
+-- storage), shows the buttons and highlights Add; pressing Add sets it (only a real click may).
 pcall(ui.require, "spiritech.modern-common/screenfit") -- keep window positions through fullscreen changes
 local Window = ui.require("core.window")
 
@@ -14,7 +17,7 @@ local EDGE = 0.92 -- off-map markers are pinned at this fraction of the half-wid
 -- Default spot: top-right corner of the screen.
 local SCREEN_INSET, DEFAULT_TOP = 8, 8
 
-local content = ui.load("content.xml")
+local content = ui.load("local_content.xml")
 local plate = ui.find(content, "pfmap_plate")
 local map_view = ui.find(content, "pfmap_view")
 local surface = ui.find(content, "pfmap_surface")
@@ -23,12 +26,15 @@ local areas_button = ui.find(content, "pfmap_show_areas")
 local unavailable = ui.find(content, "pfmap_unavailable")
 local coords_label = ui.find(content, "pfmap_coords")
 local heading_label = ui.find(content, "pfmap_heading")
-local context_menu = ui.load("menu.xml")
+local context_menu = ui.load("local_menu.xml")
 ui.add(content, context_menu)
 
 local view = game.map_surface
 view.attach(surface, true)
-game.playfield_map.coordinates(ui.find(content, "pfmap_x"), ui.find(content, "pfmap_z"))
+local x_input, z_input = ui.find(content, "pfmap_x"), ui.find(content, "pfmap_z")
+local add_button = ui.find(content, "pfmap_add_waypoint")
+game.playfield_map.coordinates(x_input, z_input)
+local playfield -- the zone you are in (character API), to drop requests made for another zone
 
 local opened, available, buttons, areas = false, true, false, false
 local first_pending, centre_pending, follow_pending = false, false, false
@@ -106,7 +112,7 @@ function playfield_map_toggle_buttons()
 end
 
 frame = Window.create({
-	template = "frame.xml",
+	template = "local_frame.xml",
 	title = "Local Map",
 	content = content,
 	width = DEFAULT_SIZE + EXTRA_WIDTH,
@@ -138,8 +144,9 @@ function playfield_map_configure(first_open, areas_text, build_tooltip, war_tool
 end
 
 ui.on_click(areas_button, function() areas = not areas end)
-ui.bind(ui.find(content, "pfmap_add_waypoint"), 1)
-ui.action(ui.find(content, "pfmap_add_waypoint"), "game.playfield_map.add_waypoint", 1, "left")
+ui.bind(add_button, 1)
+ui.action(add_button, "game.playfield_map.add_waypoint", 1, "left")
+ui.on_click(add_button, function() ui.selected(add_button, false) end)
 ui.bind(ui.find(content, "pfmap_remove_waypoint"), 1)
 ui.action(ui.find(content, "pfmap_remove_waypoint"), "game.playfield_map.remove_waypoint", 1, "left")
 
@@ -258,6 +265,7 @@ end
 ---------------------------------------------------------------------------
 if game.character and game.character.subscribe then
 	pcall(game.character.subscribe, "self", "", function(update, character)
+		playfield = character and character.playfield
 		if character and character.x and character.z then
 			ui.text(coords_label, string.format("%.0f, %.0f", character.x, character.z))
 		else
@@ -267,12 +275,44 @@ if game.character and game.character.subscribe then
 end
 
 ---------------------------------------------------------------------------
+-- Waypoint requests from the world map (see role.lua)
+---------------------------------------------------------------------------
+local REQUEST_LIFETIME_MS = 10 * 60 * 1000 -- a request left while this map was closed expires
+local applied = ui.storage.read(WAYPOINT_APPLIED)
+
+-- A request's X / Z, if it is fresh and for the zone you're in.
+local function read_request(request)
+	local made, zone, x, z = request:match("^(%d+)|(%d+)|(%d+)|(%d+)$")
+	if not made or ui.time() - tonumber(made) > REQUEST_LIFETIME_MS then return nil end -- stale
+	if playfield and tonumber(zone) ~= playfield then return nil end -- made for another zone
+	return x, z
+end
+
+
+local function apply_waypoint_request()
+	local request = ui.storage.read(WAYPOINT_REQUEST)
+	if request == "" or request == applied then return end
+	applied = request
+	ui.storage.write(WAYPOINT_APPLIED, request)
+	local x, z = read_request(request)
+	if not x then return end
+	ui.text(x_input, x)
+	ui.text(z_input, z)
+	if not buttons then
+		show_buttons(true)
+		publish(true)
+	end
+	ui.selected(add_button, true) -- press Add to set it
+end
+
+---------------------------------------------------------------------------
 -- Map updates (same follow/availability rules as the built-in map)
 ---------------------------------------------------------------------------
 function playfield_map_update(facts)
 	if not opened then
 		return
 	end
+	apply_waypoint_request()
 	if facts.changed then
 		centre_pending, follow_pending = true, false
 		previous_x, previous_y, previous_character = nil, nil, nil

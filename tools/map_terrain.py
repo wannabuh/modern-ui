@@ -205,6 +205,35 @@ def options(**values):
     return argparse.Namespace(**base)
 
 
+def rect_depth(rect, gx, gy):
+    """Distance in from the nearest edge of rect (left, top, right, bottom), per pixel."""
+    l, t, r, b = rect
+    return np.minimum(np.minimum(gx - l, r - 1 - gx), np.minimum(gy - t, b - 1 - gy))
+
+
+def split_overlap(new, old, gx, gy):
+    """Pixels of the overlap of rects `new` and `old` that go to `new`: the overlap is cut
+    in half across its narrow side (or across the side where `new` sits inside `old`), and
+    `new` gets the half nearer its own middle. A zone that lies wholly inside another (or
+    spans it) takes the pixels it lies deeper inside, as before."""
+    nl, nt, nr, nb = new
+    ol, ot, or_, ob = old
+    inside_x, inside_y = ol <= nl and nr <= or_, ot <= nt and nb <= ob
+    spans_x, spans_y = nl <= ol and or_ <= nr, nt <= ot and ob <= nb
+    across_y = (inside_x or spans_x) and not (inside_y or spans_y)  # stacked: cut along y
+    across_x = (inside_y or spans_y) and not (inside_x or spans_x)
+    if not (across_x or across_y or inside_x or inside_y or spans_x or spans_y):
+        across_y = min(nb, ob) - max(nt, ot) < min(nr, or_) - max(nl, ol)
+        across_x = not across_y
+    if across_y:
+        mid = (max(nt, ot) + min(nb, ob)) / 2
+        return gy >= mid if nt + nb > ot + ob else gy < mid
+    if across_x:
+        mid = (max(nl, ol) + min(nr, or_)) / 2
+        return gx >= mid if nl + nr > ol + or_ else gx < mid
+    return rect_depth(new, gx, gy) > rect_depth(old, gx, gy)
+
+
 def render(args, verbose=False, meta=None):
     """The terrain image. `meta` (a dict), if given, receives "zones" (placement per zone)
     and "owner" (per-pixel index into zones, -1 = none) for overlays."""
@@ -231,8 +260,8 @@ def render(args, verbose=False, meta=None):
     textures = Textures(db) if args.colour else None
     water = Image.new("L", (width, height), 0)
     pixels = np.asarray(canvas).copy()
-    owner = np.full((height, width), -1.0, dtype=np.float32)
-    owner_id = np.full((height, width), -1, dtype=np.int16)
+    owner_id = np.full((height, width), -1, dtype=np.int16)  # who shows each pixel
+    base_owner = np.full((height, width), -1, dtype=np.int16)  # the same, cities left out
     placed = []
     # Big zones first, so cities and small zones sit on top of their surroundings.
     for pid, name, ox, oz, xs, zs, w, h, blob, ground in sorted(zones, key=lambda z: -(z[6] * z[7])):
@@ -274,37 +303,56 @@ def render(args, verbose=False, meta=None):
                 city = w * h <= CITY_CELLS
                 if wet.any() or city:
                     zone_wet = Image.fromarray((wet * 255).astype(np.uint8)).resize(size, Image.BILINEAR)
-                    if not city:
-                        zone_wet = ImageChops.lighter(water.crop((left, top, left + size[0], top + size[1])), zone_wet)
+                    under = water.crop((left, top, left + size[0], top + size[1]))
+                    if city:  # faded in at the edges, like the city's terrain
+                        lx = np.arange(size[0], dtype=np.float32)[None, :]
+                        ly = np.arange(size[1], dtype=np.float32)[:, None]
+                        ramp = max(2.0, 0.15 * min(size))
+                        a = np.clip((rect_depth((0, 0) + size, lx, ly) + 1) / ramp, 0, 1)
+                        mix = np.asarray(zone_wet, np.float32) * a + np.asarray(under, np.float32) * (1 - a)
+                        zone_wet = Image.fromarray(mix.astype(np.uint8))
+                    else:
+                        zone_wet = ImageChops.lighter(under, zone_wet)
                     water.paste(zone_wet, (left, top))
             img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-        # Zones overlap their neighbours with filler terrain; the real border usually runs
-        # through the middle of the overlap, so each pixel goes to the zone it lies deepest
-        # inside (distance to its own rectangle's edges). Cities always go on top.
+        # Zones overlap their neighbours with filler terrain. Each overlap is split straight
+        # down its middle (see split_overlap), so borders run in straight lines. Cities go
+        # on top, their edges faded into the zone around them.
         cw, ch = img.size
         x0, y0 = max(0, -left), max(0, -top)
         x1, y1 = min(cw, width - left), min(ch, height - top)
         if x1 <= x0 or y1 <= y0:
             continue
-        xs_ = np.arange(x0, x1, dtype=np.float32)
-        ys_ = np.arange(y0, y1, dtype=np.float32)
-        depth = np.minimum(np.minimum(xs_, cw - 1 - xs_)[None, :], np.minimum(ys_, ch - 1 - ys_)[:, None])
-        if w * h <= CITY_CELLS:
-            depth = depth + 1e6
+        gx = np.arange(left + x0, left + x1, dtype=np.float32)[None, :]
+        gy = np.arange(top + y0, top + y1, dtype=np.float32)[:, None]
+        rect = (left, top, left + cw, top + ch)
+        city = w * h <= CITY_CELLS
         region = (slice(top + y0, top + y1), slice(left + x0, left + x1))
-        take = depth > owner[region]
-        owner[region] = np.where(take, depth, owner[region])
-        owner_id[region] = np.where(take, len(placed), owner_id[region])
-        placed.append(dict(pid=pid, name=name, ox=ox, oz=oz, xs=xs, zs=zs, w=w, h=h,
-                           left=left, top=top, size=(cw, ch), city=w * h <= CITY_CELLS))
         arr = np.asarray(img)[y0:y1, x0:x1]
         target = pixels[region]
-        target[take] = arr[take]
+        index = len(placed)
+        if city:
+            ramp = max(2.0, 0.15 * min(cw, ch))
+            alpha = np.clip((rect_depth(rect, gx, gy) + 1) / ramp, 0, 1)
+            a = alpha[..., None] if arr.ndim == 3 else alpha
+            target[...] = (arr * a + target * (1 - a)).astype(np.uint8)
+            owner_id[region] = np.where(alpha > 0.5, index, owner_id[region])
+        else:
+            base = base_owner[region]
+            take = base < 0
+            for j in np.unique(base):
+                if j >= 0:
+                    take |= (base == j) & split_overlap(rect, placed[j]["rect"], gx, gy)
+            base_owner[region] = np.where(take, index, base)
+            owner_id[region] = np.where(take, index, owner_id[region])
+            target[take] = arr[take]
+        placed.append(dict(pid=pid, name=name, ox=ox, oz=oz, xs=xs, zs=zs, w=w, h=h,
+                           left=left, top=top, size=(cw, ch), rect=rect, city=city))
         if verbose:
             print(f"{pid:5} {name:28} {w}x{h} -> {size} at {left},{top}")
     canvas = Image.fromarray(pixels)
     if meta is not None:
-        meta.update(zones=placed, owner=owner_id, scale=s, size=(width, height))
+        meta.update(zones=placed, owner=owner_id, base_owner=base_owner, scale=s, size=(width, height))
     if textures and not args.no_water:
         rgb = np.asarray(canvas, dtype=np.float32)
         wet = np.asarray(water, dtype=np.float32)[..., None] / 255.0
