@@ -4,8 +4,11 @@ A dark, minimal, flat UI addon set for the Spiritech (Project Rubi-Ka) client.
 
 ## Install
 
-From a release: download `modern-ui-<version>.zip` from the GitHub releases page and
-unzip it into `~/.local/share/ProjectRubiKa/ui-packages/`.
+Install the packages with the package manager that comes with the Spiritech client. It
+updates installed packages automatically when a new release is published.
+
+Manually: download `modern-ui-<version>.zip` from the GitHub releases page and unzip it
+into `~/.local/share/ProjectRubiKa/ui-packages/`.
 
 From source: packages live in `packages/`. Run
 
